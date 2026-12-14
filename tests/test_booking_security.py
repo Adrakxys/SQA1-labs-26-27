@@ -24,3 +24,15 @@ def test_user_cannot_cancel_someone_elses_booking(client, alice, bob, event):
 
     assert response.status_code == 403
     assert Booking.query.count() == 1
+
+def test_xss_injection_on_comments(client, alice, bob, event):
+    login(client, "bob")
+    response = client.post(f"/events/{event.id}/book", data={"party_size": "1", "note": "<img src=x onerror=confirm('Security_Breach')>"})
+    assert response.status_code == 302
+
+    login(client, "alice")
+    response = client.get(f"/events/{event.id}")
+
+    assert response.status_code == 200
+    assert b"<img" not in response.data
+    assert b"&lt;img" in response.data
